@@ -15,9 +15,9 @@ final class LockScreenController {
     var isSupported: Bool { spaceManager.isSupported }
     var unavailableReason: String? { spaceManager.unavailableReason }
 
-    init(appState: AppState, spaceManager: SkyLightSpaceManager = SkyLightSpaceManager()) {
+    init(appState: AppState, spaceManager: SkyLightSpaceManager? = nil) {
         self.appState = appState
-        self.spaceManager = spaceManager
+        self.spaceManager = spaceManager ?? SkyLightSpaceManager()
     }
 
     func start() {
