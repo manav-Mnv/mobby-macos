@@ -5,7 +5,7 @@ import Foundation
 /// Safe wrapper managing a single elevated private Space while the macOS Lock Screen is active.
 /// Automatically tears down on unlock so desktop Spaces are never occluded.
 @MainActor
-final class SkyLightSpaceManager {
+final class SkyLightSpaceManager: LockScreenPresenter {
     private let symbols: SkyLightSymbols
     private var connectionID: UInt32 = 0
     private var spaceID: UInt64 = 0

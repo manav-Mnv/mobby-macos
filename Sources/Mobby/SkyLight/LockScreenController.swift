@@ -7,7 +7,7 @@ import SwiftUI
 @MainActor
 final class LockScreenController {
     private let appState: AppState
-    private let spaceManager: SkyLightSpaceManager
+    private let spaceManager: any LockScreenPresenter
     private var lockPanels: [String: NotchPanel] = [:]
     private var observers: [NSObjectProtocol] = []
     private var isScreenLocked = false
@@ -15,7 +15,7 @@ final class LockScreenController {
     var isSupported: Bool { spaceManager.isSupported }
     var unavailableReason: String? { spaceManager.unavailableReason }
 
-    init(appState: AppState, spaceManager: SkyLightSpaceManager? = nil) {
+    init(appState: AppState, spaceManager: (any LockScreenPresenter)? = nil) {
         self.appState = appState
         self.spaceManager = spaceManager ?? SkyLightSpaceManager()
     }
@@ -100,14 +100,14 @@ final class LockScreenController {
 
     private func handleScreenLocked() {
         isScreenLocked = true
-        appState.isLocked = true
+        appState.setLockState(true)
         guard appState.isLockScreenWidgetEnabled, spaceManager.isSupported else { return }
         mountLockPanels()
     }
 
     private func handleScreenUnlocked() {
         isScreenLocked = false
-        appState.isLocked = false
+        appState.setLockState(false)
         teardownLockPanels()
     }
 

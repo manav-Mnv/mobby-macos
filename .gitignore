@@ -16,6 +16,10 @@ dist/
 *.dmg
 *.sha256
 
+# Permission-only / non-GPL local assets (NEVER commit to a public repo!)
+PrivateAssets/
+*.private.*
+
 # Local editor files
 .vscode/
 .idea/

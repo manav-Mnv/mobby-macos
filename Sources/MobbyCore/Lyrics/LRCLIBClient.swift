@@ -147,7 +147,8 @@ public enum LRCLIBScorer {
 
 /// Zero-key, privacy-preserving LRCLIB client implementing sequential lookup with
 /// `Lrclib-App-Id` identification and `Retry-After` jittered exponential backoff.
-public actor LRCLIBClient {
+public actor LRCLIBClient: LyricProvider {
+    public nonisolated let providerName = "LRCLIB"
     public static let defaultBaseURL = URL(string: "https://lrclib.net")!
     public let baseURL: URL
     public let appId: String

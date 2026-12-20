@@ -65,9 +65,7 @@ struct SyncedLyricsView: View {
                         Button {
                             appState.seek(to: line.timestamp)
                         } label: {
-                            Text(line.text.isEmpty ? "♪" : line.text)
-                                .font(.system(size: isActive ? (compact ? 14 : 15) : (compact ? 12 : 12.5), weight: isActive ? .bold : .medium))
-                                .foregroundStyle(isActive ? Color.white : Color.white.opacity(0.45))
+                            lyricLineLabel(line: line, isActive: isActive)
                                 .multilineTextAlignment(compact ? .center : .leading)
                                 .frame(maxWidth: .infinity, alignment: compact ? .center : .leading)
                                 .padding(.vertical, 1)
@@ -80,12 +78,35 @@ struct SyncedLyricsView: View {
                 .padding(.horizontal, 8)
                 .padding(.vertical, 14)
             }
+            .progressiveLyricEdgeFade(top: 0.18, bottom: 0.20)
             .onChange(of: appState.activeLyricLineIndex) { _, newIndex in
                 guard let newIndex else { return }
-                withAnimation(.spring(response: 0.32, dampingFraction: 0.85)) {
+                withAnimation(.spring(response: 0.32, dampingFraction: MobbyDesignTokens.default.motion.springDamping)) {
                     proxy.scrollTo(newIndex, anchor: .center)
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func lyricLineLabel(line: LyricLine, isActive: Bool) -> some View {
+        if isActive, line.hasWordTimings {
+            let pos = appState.clock.lyricPosition()
+            let hasSustainedActive = line.words.contains { $0.isSustainedNote && pos >= $0.startTime && pos <= ($0.endTime ?? .infinity) }
+            let composed: Text = line.words.reduce(Text("")) { acc, word in
+                let reached = pos >= word.startTime
+                let piece = Text(word.text)
+                    .foregroundColor(reached ? .white : .white.opacity(0.42))
+                    .fontWeight(reached ? .bold : .medium)
+                return acc + piece
+            }
+            composed
+                .font(.system(size: compact ? 14 : 15))
+                .shadow(color: hasSustainedActive ? .white.opacity(0.45) : .clear, radius: hasSustainedActive ? 8 : 0)
+        } else {
+            Text(line.text.isEmpty ? "♪" : line.text)
+                .font(.system(size: isActive ? (compact ? 14 : 15) : (compact ? 12 : 12.5), weight: isActive ? .bold : .medium))
+                .foregroundStyle(isActive ? Color.white : Color.white.opacity(0.45))
         }
     }
 

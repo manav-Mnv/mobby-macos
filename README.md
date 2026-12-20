@@ -2,7 +2,7 @@
 
 A free, open-source, privacy-first native macOS **Music + Synced Lyrics + Lock Screen** notch utility built with **Swift + SwiftUI + AppKit**.
 
-- **License:** Apache-2.0 (clean-room original code; compatible with MIT `SkyLightWindow` and BSD-3-Clause `mediaremote-adapter`)
+- **License:** **GNU GPL-3.0** (see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md))
 - **Minimum OS:** macOS 14 Sonoma (designed for macOS 14, 15 Sequoia, 26 Tahoe, and defensive forward-compatibility on macOS 27)
 - **Zero Login / Zero Telemetry:** No accounts, no analytics, no Spotify `sp_dc` cookie scraping. The only outbound network calls are to [LRCLIB](https://lrclib.net) (and optional album artwork URLs emitted by Spotify).
 
@@ -32,23 +32,43 @@ A free, open-source, privacy-first native macOS **Music + Synced Lyrics + Lock S
 
 ---
 
-## Architecture
+## 3-Layer Architecture
+
+1. **Bottom Layer (Isolated OSS Adapters):** behind Mobby protocols (`MediaSourceProtocol`, `LyricProvider`, `AudioSpectrumSource`, `LockScreenPresenter`) — `Sources/Mobby/Media/`, `Sources/Mobby/Adapters/`, `Sources/Mobby/SkyLight/`.
+2. **Middle Layer (100% Custom Mobby Core):** pure Swift `Sources/MobbyCore/`, shared [`DesignSystem/tokens.json`](DesignSystem/tokens.json) (spacing, radii, `0.8` spring damping, `1.07` hover scale, WCAG contrast), and unified `MobbyStateMachine` (`hidden` → `compactPill` → `liveLyricPill` → `expandedPlayer` → `lockScreen`).
+3. **Top Layer (Apple-Native SwiftUI Surfaces):** native **macOS 26 Liquid Glass** (`glassEffect(_:in:)`, `Glass.regular`, `GlassEffectContainer`) gated by `#if compiler(>=6.2)` + `#available(macOS 26, *)`, with seamless `Material` fallback on macOS 14–15, SF Symbols, SF Pro (Rounded clock), and SF Mono (timestamps).
 
 ```
+DesignSystem/
+└── tokens.json                # Shared spacing, radii, spring physics, WCAG contrast tokens
 Sources/
 ├── MobbyCore/                 # Pure Swift (Foundation/CoreGraphics only; unit-testable)
-│   ├── Models/                # TrackMetadata, PlaybackSnapshot, LyricLine, NotchGeometry
+│   ├── Design/                # MobbyDesignTokens + WCAG luminance/contrast helpers
+│   ├── State/                 # Unified MobbyStateMachine
+│   ├── Protocols/             # MediaSourceProtocol, LyricProvider, AudioSpectrumSource
+│   ├── Models/                # TrackMetadata, PlaybackSnapshot, LyricLine, LyricWord, NotchGeometry
 │   ├── Timing/                # Monotonic PlaybackClock + binary-search next-line scheduler
-│   ├── Lyrics/                # TrackNormalizer, LRCParser, LyricsDiskCache, LRCLIBClient, LyricsService
+│   ├── Lyrics/                # TrackNormalizer, LRCParser (line + enhanced word LRC), DiskCache, LRCLIB
 │   ├── Media/                 # MediaBackend protocol & MediaRemoteAdapterJSONParser
 │   └── Spotify/               # Phase 2 SpotifyExtrasProvider protocol
 └── Mobby/                     # Native macOS AppKit + SwiftUI app
-    ├── App/                   # MobbyApp, AppState
+    ├── Adapters/              # AudioSpectrumAdapter (vDSP FFT), ColorPaletteExtractor
+    ├── App/                   # MobbyApp (+ Luminare-style Settings scene), AppState
     ├── Media/                 # MediaRemoteAdapterBackend, AppleScriptMediaBackend, Coordinator
     ├── Window/                # NotchPanel, NotchWindowController, DisplayGeometryProvider
-    ├── SkyLight/              # Isolated dlopen/dlsym SkyLightSymbols, SpaceManager, LockScreenController
-    └── UI/                    # NotchRootView, Compact/Expanded, SyncedLyrics, LockScreenCard, ArtworkPipeline
+    ├── SkyLight/              # LockScreenPresenter, dlopen/dlsym SkyLightSymbols, SpaceManager, Controller
+    └── UI/                    # LiquidGlassModifier, AmbientMeshGlow, ProgressiveEdgeBlur, Notch/LockScreen/Settings
 ```
+
+## Credits & Third-Party Notices
+
+Full attributions, licenses, and the **Permission-Only / Non-GPL Components** isolation policy live in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Key references & adapters include:
+- [`MrKai77/DynamicNotchKit`](https://github.com/MrKai77/DynamicNotchKit) (MIT) · [`Lakr233/SkyLightWindow`](https://github.com/Lakr233/SkyLightWindow) (MIT) · [`ungive/mediaremote-adapter`](https://github.com/ungive/mediaremote-adapter) (BSD-3-Clause)
+- [`Lakr233/ColorfulX`](https://github.com/Lakr233/ColorfulX) (MIT) · [`Boris-Em/ColorKit`](https://github.com/Boris-Em/ColorKit) (MIT) · [`twostraws/Inferno`](https://github.com/twostraws/Inferno) `Variablur` (MIT)
+- [`edespino/mac-visualizer`](https://github.com/edespino/mac-visualizer) (Apache-2.0) · [`aviwad/LyricFever`](https://github.com/aviwad/LyricFever) (MIT, excluding `NetEaseEapiClient.swift`) · [`wzk112/LyricsX-Next`](https://github.com/wzk112/LyricsX-Next) (MPL-2.0)
+- [`jackson-storm/DynamicNotch`](https://github.com/jackson-storm/DynamicNotch) (GPL-3.0) · [`MrKai77/Luminare`](https://github.com/MrKai77/Luminare) (BSD-3-Clause)
+
+> **Personal-Use Reminder:** Any permission-only / non-GPL items (`applemusic-like-lyrics`, `Tuneful`, Atoll brand assets) must stay strictly inside the gitignored `PrivateAssets/` folder and out of public GitHub pushes.
 
 ---
 

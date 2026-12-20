@@ -10,6 +10,10 @@ public enum LRCParser {
         pattern: #"\[(\d{1,3}):(\d{2})(?:\.(\d{1,3}))?\]"#,
         options: []
     )
+    private static let wordTimestampRegex = try! NSRegularExpression(
+        pattern: #"<(\d{1,3}):(\d{2})(?:\.(\d{1,3}))?>([^<]*)"#,
+        options: []
+    )
     private static let offsetRegex = try! NSRegularExpression(
         pattern: #"^\[offset:\s*([+-]?\d+)\s*\]$"#,
         options: [.caseInsensitive]
@@ -17,7 +21,7 @@ public enum LRCParser {
 
     public static func parse(_ rawLRC: String) -> [LyricLine] {
         var offsetSeconds: TimeInterval = 0
-        var entries: [(timestamp: TimeInterval, text: String)] = []
+        var entries: [(timestamp: TimeInterval, text: String, words: [LyricWord])] = []
 
         let rawLines = rawLRC.components(separatedBy: .newlines)
         for rawLine in rawLines {
@@ -42,7 +46,11 @@ public enum LRCParser {
                   let lastEnd = Range(lastMatch.range, in: trimmed)?.upperBound else {
                 continue
             }
-            let lyricText = String(trimmed[lastEnd...]).trimmingCharacters(in: .whitespaces)
+            let rawPayload = String(trimmed[lastEnd...]).trimmingCharacters(in: .whitespaces)
+            let parsedWords = parseEnhancedWords(from: rawPayload, offsetSeconds: offsetSeconds)
+            let lyricText = parsedWords.isEmpty
+                ? rawPayload
+                : parsedWords.map(\.text).joined().trimmingCharacters(in: .whitespaces)
 
             for match in matches {
                 guard let minRange = Range(match.range(at: 1), in: trimmed),
@@ -52,21 +60,9 @@ public enum LRCParser {
                     continue
                 }
 
-                var fractional: Double = 0
-                if match.range(at: 3).location != NSNotFound,
-                   let fracRange = Range(match.range(at: 3), in: trimmed) {
-                    let fracString = String(trimmed[fracRange])
-                    if let fracVal = Double(fracString) {
-                        switch fracString.count {
-                        case 1: fractional = fracVal / 10.0
-                        case 2: fractional = fracVal / 100.0
-                        default: fractional = fracVal / 1000.0
-                        }
-                    }
-                }
-
+                let fractional = parseFractional(match: match, groupIndex: 3, in: trimmed)
                 let rawTime = minutes * 60.0 + seconds + fractional + offsetSeconds
-                entries.append((timestamp: max(0, rawTime), text: lyricText))
+                entries.append((timestamp: max(0, rawTime), text: lyricText, words: parsedWords))
             }
         }
 
@@ -79,7 +75,55 @@ public enum LRCParser {
         }
 
         return sorted.enumerated().map { idx, item in
-            LyricLine(index: idx, timestamp: item.element.timestamp, text: item.element.text)
+            LyricLine(
+                index: idx,
+                timestamp: item.element.timestamp,
+                text: item.element.text,
+                words: item.element.words
+            )
+        }
+    }
+
+    private static func parseEnhancedWords(from payload: String, offsetSeconds: TimeInterval) -> [LyricWord] {
+        guard payload.contains("<") else { return [] }
+        let nsRange = NSRange(payload.startIndex..<payload.endIndex, in: payload)
+        let matches = wordTimestampRegex.matches(in: payload, options: [], range: nsRange)
+        guard !matches.isEmpty else { return [] }
+
+        var rawItems: [(start: TimeInterval, text: String)] = []
+        for match in matches {
+            guard let minRange = Range(match.range(at: 1), in: payload),
+                  let secRange = Range(match.range(at: 2), in: payload),
+                  let textRange = Range(match.range(at: 4), in: payload),
+                  let minutes = Double(payload[minRange]),
+                  let seconds = Double(payload[secRange]) else {
+                continue
+            }
+            let fractional = parseFractional(match: match, groupIndex: 3, in: payload)
+            let start = max(0, minutes * 60.0 + seconds + fractional + offsetSeconds)
+            let token = String(payload[textRange])
+            if !token.trimmingCharacters(in: .whitespaces).isEmpty {
+                rawItems.append((start: start, text: token))
+            }
+        }
+
+        return rawItems.enumerated().map { idx, item in
+            let nextStart = (idx + 1 < rawItems.count) ? rawItems[idx + 1].start : nil
+            return LyricWord(index: idx, startTime: item.start, endTime: nextStart, text: item.text)
+        }
+    }
+
+    private static func parseFractional(match: NSTextCheckingResult, groupIndex: Int, in source: String) -> Double {
+        guard match.range(at: groupIndex).location != NSNotFound,
+              let fracRange = Range(match.range(at: groupIndex), in: source) else {
+            return 0
+        }
+        let fracString = String(source[fracRange])
+        guard let fracVal = Double(fracString) else { return 0 }
+        switch fracString.count {
+        case 1: return fracVal / 10.0
+        case 2: return fracVal / 100.0
+        default: return fracVal / 1000.0
         }
     }
 

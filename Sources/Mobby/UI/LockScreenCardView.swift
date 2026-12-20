@@ -8,6 +8,11 @@ struct LockScreenCardView: View {
     @State private var hoverOffset: CGSize = .zero
 
     var body: some View {
+        let cardShape = RoundedRectangle(
+            cornerRadius: MobbyDesignTokens.default.cornerRadii.lockScreenCard,
+            style: .continuous
+        )
+
         ZStack {
             backdropLayer
 
@@ -18,7 +23,7 @@ struct LockScreenCardView: View {
 
                     VStack(alignment: .leading, spacing: 3) {
                         Text(appState.currentTrack?.title ?? "Nothing Playing")
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(.system(size: 16, weight: .semibold, design: .rounded))
                             .foregroundStyle(.white)
                             .lineLimit(1)
                         Text(appState.currentTrack?.artist ?? "")
@@ -73,9 +78,10 @@ struct LockScreenCardView: View {
             }
             .padding(18)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .mobbyGlassSurface(in: cardShape, useDarkFrostedFallback: appState.useDarkFrostedFallback)
+        .clipShape(cardShape)
         .overlay(
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
+            cardShape
                 .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
         )
         .shadow(color: .black.opacity(0.42), radius: 22, y: 10)
@@ -88,7 +94,7 @@ struct LockScreenCardView: View {
                     hoverOffset = CGSize(width: location.x - 230, height: location.y - 145)
                 }
             case .ended:
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.78)) {
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
                     hoverOffset = .zero
                 }
             }
@@ -98,19 +104,18 @@ struct LockScreenCardView: View {
     @ViewBuilder
     private var backdropLayer: some View {
         ZStack {
-            if appState.useDarkFrostedFallback {
-                Color.black.opacity(0.86)
-            } else {
-                Rectangle().fill(.ultraThinMaterial)
-                Color.black.opacity(0.45)
-            }
+            AmbientMeshGlowView(
+                colors: appState.artworkPalette,
+                isPlaying: appState.isPlaying,
+                opacity: appState.useDarkFrostedFallback ? 0.24 : 0.44
+            )
 
             if let artwork = appState.activeArtwork {
                 Image(nsImage: artwork)
                     .resizable()
                     .scaledToFill()
                     .blur(radius: 36)
-                    .opacity(0.38)
+                    .opacity(0.28)
                     .scaleEffect(1.18)
             }
         }

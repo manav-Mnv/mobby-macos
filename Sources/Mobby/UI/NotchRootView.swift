@@ -36,54 +36,53 @@ struct NotchRootView: View {
             return 0
         }()
 
-        ZStack {
-            backgroundShape(isPhysicalNotch: isPhysicalNotch)
+        let shape = containerShape(isPhysicalNotch: isPhysicalNotch)
 
-            if isExpandedHere {
-                ExpandedNotchView(topSafePadding: isPhysicalNotch ? notchHeight : 8)
-                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
-            } else {
-                CompactNotchView(style: currentLayout.style)
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        appState.toggleExpanded(on: displayID)
-                    }
-                    .transition(.opacity)
+        MobbyGlassContainer(spacing: 10) {
+            ZStack {
+                if isPhysicalNotch {
+                    Color.black
+                }
+
+                if isExpandedHere {
+                    ExpandedNotchView(topSafePadding: isPhysicalNotch ? notchHeight : 8)
+                        .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
+                } else {
+                    CompactNotchView(style: currentLayout.style)
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            appState.toggleExpanded(on: displayID)
+                        }
+                        .transition(.opacity)
+                }
             }
+            .mobbyGlassSurface(
+                in: shape,
+                useDarkFrostedFallback: isPhysicalNotch ? false : appState.useDarkFrostedFallback
+            )
+            .clipShape(shape)
         }
-        .clipShape(containerShape(isPhysicalNotch: isPhysicalNotch))
         .shadow(color: .black.opacity(isExpandedHere ? 0.35 : (isPhysicalNotch ? 0.0 : 0.28)), radius: 14, y: 6)
-        .animation(.spring(response: 0.30, dampingFraction: 0.84), value: isExpandedHere)
-    }
-
-    @ViewBuilder
-    private func backgroundShape(isPhysicalNotch: Bool) -> some View {
-        if isPhysicalNotch {
-            Color.black
-        } else if appState.useDarkFrostedFallback {
-            Color.black.opacity(0.84)
-        } else {
-            Rectangle()
-                .fill(.ultraThinMaterial)
-                .overlay(Color.black.opacity(0.45))
-        }
+        .mobbySpring(value: isExpandedHere)
     }
 
     private func containerShape(isPhysicalNotch: Bool) -> UnevenRoundedRectangle {
+        let radii = MobbyDesignTokens.default.cornerRadii
         if isPhysicalNotch {
             return UnevenRoundedRectangle(
                 topLeadingRadius: 0,
-                bottomLeadingRadius: isExpandedHere ? 22 : 12,
-                bottomTrailingRadius: isExpandedHere ? 22 : 12,
+                bottomLeadingRadius: isExpandedHere ? radii.notchExpandedBottom : radii.notchCompactBottom,
+                bottomTrailingRadius: isExpandedHere ? radii.notchExpandedBottom : radii.notchCompactBottom,
                 topTrailingRadius: 0,
                 style: .continuous
             )
         }
+        let r = isExpandedHere ? radii.capsuleExpanded : radii.capsuleCompact
         return UnevenRoundedRectangle(
-            topLeadingRadius: isExpandedHere ? 24 : 18,
-            bottomLeadingRadius: isExpandedHere ? 24 : 18,
-            bottomTrailingRadius: isExpandedHere ? 24 : 18,
-            topTrailingRadius: isExpandedHere ? 24 : 18,
+            topLeadingRadius: r,
+            bottomLeadingRadius: r,
+            bottomTrailingRadius: r,
+            topTrailingRadius: r,
             style: .continuous
         )
     }

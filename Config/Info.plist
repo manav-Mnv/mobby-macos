@@ -31,7 +31,7 @@
     <key>NSAppleEventsUsageDescription</key>
     <string>Mobby uses Automation only as a fallback to read playback info and control Spotify or Apple Music when MediaRemote is unavailable.</string>
     <key>NSHumanReadableCopyright</key>
-    <string>Copyright © 2026 Mobby Contributors. Licensed under Apache-2.0.</string>
+    <string>Copyright © 2026 Mobby Contributors. Licensed under GNU GPL-3.0.</string>
     <key>MobbyLRCLIBAppId</key>
     <string>Mobby/0.1.0 (https://github.com/manav-Mnv/mobby-macos)</string>
 </dict>

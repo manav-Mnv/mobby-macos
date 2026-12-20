@@ -13,6 +13,10 @@ struct MobbyApp: App {
             Image(systemName: appDelegate.appState.isPlaying ? "waveform" : "music.note")
                 .accessibilityLabel("Mobby")
         }
+
+        Settings {
+            SettingsView(appState: appDelegate.appState)
+        }
     }
 }
 
@@ -92,6 +96,11 @@ private struct MobbyMenuContent: View {
             appState.refreshLyrics()
         }
         .disabled(!appState.hasActiveMedia)
+
+        SettingsLink {
+            Text("Settings…")
+        }
+        .keyboardShortcut(",")
 
         Divider()
 

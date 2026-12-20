@@ -1,15 +1,42 @@
 import Foundation
 
+/// Individual word cue parsed from Enhanced LRC (`<mm:ss.xx>word`), enabling
+/// low-CPU word-by-word highlighting & HDR sustained-note glow.
+public struct LyricWord: Equatable, Hashable, Codable, Sendable, Identifiable {
+    public var id: Int { index }
+    public let index: Int
+    public let startTime: TimeInterval
+    public let endTime: TimeInterval?
+    public let text: String
+
+    /// Sustained notes (>= 1.2s) qualify for subtle HDR glow highlighting (LyricsX-Next pattern).
+    public var isSustainedNote: Bool {
+        guard let endTime else { return false }
+        return (endTime - startTime) >= 1.2
+    }
+
+    public init(index: Int, startTime: TimeInterval, endTime: TimeInterval? = nil, text: String) {
+        self.index = index
+        self.startTime = max(0, startTime)
+        self.endTime = endTime.map { max(startTime, $0) }
+        self.text = text
+    }
+}
+
 public struct LyricLine: Equatable, Hashable, Codable, Sendable, Identifiable {
     public var id: Int { index }
     public let index: Int
     public let timestamp: TimeInterval
     public let text: String
+    public let words: [LyricWord]
 
-    public init(index: Int, timestamp: TimeInterval, text: String) {
+    public var hasWordTimings: Bool { !words.isEmpty }
+
+    public init(index: Int, timestamp: TimeInterval, text: String, words: [LyricWord] = []) {
         self.index = index
         self.timestamp = max(0, timestamp)
         self.text = text
+        self.words = words
     }
 }
 
