@@ -1,0 +1,64 @@
+name: Mobby
+options:
+  bundleIdPrefix: app.mobby
+  deploymentTarget:
+    macOS: "14.0"
+  xcodeVersion: "16.0"
+  generateEmptyDirectories: false
+
+packages:
+  MobbyCore:
+    path: .
+
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    PRODUCT_NAME: Mobby
+    DEAD_CODE_STRIPPING: YES
+    ENABLE_HARDENED_RUNTIME: YES
+
+targets:
+  Mobby:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/Mobby
+    dependencies:
+      - package: MobbyCore
+        product: MobbyCore
+    info:
+      path: Config/Info.plist
+    entitlements:
+      path: Config/Mobby.entitlements
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.mobby.macos
+        INFOPLIST_FILE: Config/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Config/Mobby.entitlements
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        DEVELOPMENT_TEAM: ""
+        ENABLE_APP_SANDBOX: NO
+        COMBINE_HIDPI_IMAGES: YES
+        LD_RUNPATH_SEARCH_PATHS: "@executable_path/../Frameworks"
+        SWIFT_STRICT_CONCURRENCY: minimal
+    postBuildScripts:
+      - name: Bundle MediaRemoteAdapter (if present)
+        script: |
+          set -euo pipefail
+          VENDOR_DIR="${SRCROOT}/Vendor/mediaremote-adapter"
+          DEST_RES="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}"
+          DEST_FW="${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}"
+          mkdir -p "${DEST_RES}" "${DEST_FW}"
+          if [ -f "${VENDOR_DIR}/mediaremote-adapter.pl" ]; then
+            cp -f "${VENDOR_DIR}/mediaremote-adapter.pl" "${DEST_RES}/mediaremote-adapter.pl"
+            chmod +x "${DEST_RES}/mediaremote-adapter.pl"
+          fi
+          if [ -d "${VENDOR_DIR}/MediaRemoteAdapter.framework" ]; then
+            rm -rf "${DEST_FW}/MediaRemoteAdapter.framework"
+            ditto "${VENDOR_DIR}/MediaRemoteAdapter.framework" "${DEST_FW}/MediaRemoteAdapter.framework"
+          fi
+        basedOnDependencyAnalysis: false

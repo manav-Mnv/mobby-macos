@@ -1,0 +1,21 @@
+# macOS / Xcode
+.DS_Store
+*.xcodeproj
+*.xcworkspace
+DerivedData/
+build/
+.build/
+.swiftpm/
+xcuserdata/
+*.dSYM.zip
+*.dSYM
+
+# Vendored binaries / artifacts
+Vendor/mediaremote-adapter/
+dist/
+*.dmg
+*.sha256
+
+# Local editor files
+.vscode/
+.idea/
